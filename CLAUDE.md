@@ -20,17 +20,24 @@ next to the typical shape of the predicted label, with the bins the model weighs
   min/max; a typed date moves the other end) and show a note with the limit; a saved range
   that's too long is cut to the last N days (`useCardRangeFor`). SPM/fillage aren't shown (not
   in MLDB).
+- **Only 115 wells** (`lib/dynocard/well-list.ts`, `WELL_LIST`, supplied by the business Dec 2026;
+  matched case-insensitively ignoring "#" and extra spaces via `wellKey`/`isListedWell`).
+  `lib/mldb/predictions.ts` drops every other NodeID (MLDB has ~151), so the Classifier, Explorer,
+  condition tiles and Pump Conditions by Well only see these wells; `/api/mldb/wells` always
+  returns all 115 (0 cards if MLDB has none). Total Well Count = 115, not tied to the dates.
 - Home `/` redirects to the Daily Dashboard (`/daily-dashboard`; a `/` link with query params goes to
-  `/dynocard-classifier` with them). Dynocard Classifier (`/dynocard-classifier`): Well (every MLDB well) + Sort by date & time + From/To dates (no Area/Route,
+  `/dynocard-classifier` with them). Dynocard Classifier (`/dynocard-classifier`): Well (the 115 listed wells) + Sort by date & time + From/To dates (no Area/Route,
   removed on request); filter by predicted label;
   searchable/sortable card table; Plotly card viewer with a "Compare with" label and an
   importance overlay; a guide to the 10 labels.
 - No review flags or reviewer notes (removed on request to match the artifact).
 - `/dynocard-explorer` (Dynocard Explorer, under Dynocards in the menu) is the same `DynocardReview`
   component with `hierarchyFilter`: cascading Area → Route → Well selects from
-  `lib/dynocard/well-hierarchy.ts` (133 wells supplied by the business). Card NodeIDs match
-  case-insensitively, ignoring "#" and extra spaces. The Explorer only shows cards from wells
-  on that list ("All" = every listed well); the Classifier shows every MLDB well. Choosing a Well loads just that well from
+  `lib/dynocard/well-hierarchy.ts` (133 wells supplied by the business, cut to the 113 that are
+  on the 115-well list). Card NodeIDs match case-insensitively, ignoring "#" and extra spaces.
+  The 2 listed wells with no area/route (`UNPLACED_WELLS`: Frio Tex 107H, Krawetz A Unit A1H)
+  appear in the Well select only when Area and Route are "All". "All" = every listed well, same
+  115 as the Classifier. Choosing a Well loads just that well from
   MLDB (so the range can be longer). Its From / To dates are the shared range. It also passes
   `gallery`, which swaps the
   table + single viewer for `CardExplorer`: every card on the page as a full `CardViewer` (own
@@ -78,6 +85,8 @@ next to the typical shape of the predicted label, with the bins the model weighs
   Explorer: Area/Route/Well), strips them from the URL, and keeps condition/label as a banner
   filter. "Show all cards" clears condition and well (and the Explorer's area/route) and resets the dates to
   yesterday–today. In the Explorer a linked well off the area/route list stays a banner filter. Same range → same cards, so counts match.
+- The Daily Dashboard's "Total Well Count" tile is the size of the 115-well list (no date
+  filter). It shows the well name when a row in the sample-data table is selected.
 - The Daily Dashboard ends with "Pump Conditions by Well" (`WellConditionTable.tsx`): one row per
   well with total cards, Full Pump (uploads only) and cards per condition, plus a totals row; same
   source as the tiles (`summarizeByWell` in `lib/dynocard/conditions.ts`). Each number opens

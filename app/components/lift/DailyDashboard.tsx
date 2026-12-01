@@ -29,6 +29,7 @@ import { cssColor } from "@/app/hooks/useCssColor";
 import { useApi } from "@/app/hooks/useApi";
 import { useMldbLabels } from "@/app/hooks/useMldbLabels";
 import { ASPM_VAR } from "@/lib/lift/colors";
+import { WELL_LIST } from "@/lib/dynocard/well-list";
 import { cn } from "@/lib/utils";
 import {
   type DailyRow,
@@ -181,7 +182,8 @@ export function DailyDashboard() {
             />
             <StatTile
               label={selected ? "Well Selected" : "Total Well Count"}
-              value={loading ? "…" : selected ? selected : rows.length}
+              // Every well on the dynocard well list, whatever the dates.
+              value={selected ? selected : WELL_LIST.length}
             />
             <ConditionTiles mldb={mldb} />
           </section>

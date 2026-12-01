@@ -2,7 +2,13 @@
  * Area → Route → Well hierarchy used by the Dynocard Explorer filters.
  * Provided by the business (Nov 2026). Names are kept as given (trimmed); matching against
  * card NodeIDs is case-insensitive and ignores "#" and extra spaces (see wellKey).
+ * Only wells on the dynocard well list (lib/dynocard/well-list.ts) are kept; listed wells that
+ * have no area/route here (UNPLACED_WELLS) are offered when Area and Route are "All".
  */
+
+import { isListedWell, WELL_LIST, wellKey } from "./well-list";
+
+export { wellKey };
 
 export interface WellLocation {
   area: string;
@@ -187,12 +193,7 @@ const RAW: [area: string, route: string, wells: string[]][] = [
 export const WELL_HIERARCHY: WellLocation[] = RAW.flatMap(
   ([area, route, wells]) =>
     wells.map((well) => ({ area, route, well: well.trim() })),
-);
-
-/** Normalized key for matching card NodeIDs to hierarchy wells. */
-export function wellKey(name: string): string {
-  return name.toLowerCase().replace(/#/g, "").replace(/\s+/g, " ").trim();
-}
+).filter((w) => isListedWell(w.well));
 
 const BY_KEY = new Map(WELL_HIERARCHY.map((w) => [wellKey(w.well), w]));
 
@@ -200,21 +201,30 @@ export function locateWell(node: string): WellLocation | undefined {
   return BY_KEY.get(wellKey(node));
 }
 
+/** Listed wells with no area/route in the hierarchy. */
+export const UNPLACED_WELLS: string[] = WELL_LIST.filter(
+  (w) => !BY_KEY.has(wellKey(w)),
+);
+
 export interface HierarchyFilter {
   area: string | null;
   route: string | null;
   well: string | null;
 }
 
-/** True when the card's well sits inside the chosen area/route/well (all null = everything). */
+/**
+ * True when the card's well is a listed well inside the chosen area/route/well (all null =
+ * every listed well).
+ */
 export function matchesHierarchy(node: string, f: HierarchyFilter): boolean {
-  if (!f.area && !f.route && !f.well) return true;
+  if (!isListedWell(node)) return false;
+  if (f.well && wellKey(node) !== wellKey(f.well)) return false;
+  if (!f.area && !f.route) return true;
   const loc = locateWell(node);
-  if (!loc) return false;
   return (
+    !!loc &&
     (!f.area || loc.area === f.area) &&
-    (!f.route || loc.route === f.route) &&
-    (!f.well || loc.well === f.well)
+    (!f.route || loc.route === f.route)
   );
 }
 
@@ -230,10 +240,12 @@ export function routesFor(area: string | null): string[] {
   ).sort(natural);
 }
 
+/** Wells for the chosen area/route; with both "All", every listed well (placed or not). */
 export function wellsFor(area: string | null, route: string | null): string[] {
-  return WELL_HIERARCHY.filter(
-    (w) => (!area || w.area === area) && (!route || w.route === route),
-  )
-    .map((w) => w.well)
-    .sort(natural);
+  return [
+    ...WELL_HIERARCHY.filter(
+      (w) => (!area || w.area === area) && (!route || w.route === route),
+    ).map((w) => w.well),
+    ...(!area && !route ? UNPLACED_WELLS : []),
+  ].sort(natural);
 }

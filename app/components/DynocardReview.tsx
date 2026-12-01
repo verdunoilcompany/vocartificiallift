@@ -35,6 +35,7 @@ import {
   wellKey,
   type HierarchyFilter,
 } from "@/lib/dynocard/well-hierarchy";
+import { isListedWell, listedName } from "@/lib/dynocard/well-list";
 import { CardExplorer } from "./CardExplorer";
 import { CardRangeFields } from "./CardRangeFields";
 import { CardTable } from "./CardTable";
@@ -133,6 +134,10 @@ export function DynocardReview({
         // Explorer: its Area / Route / Well selects (wells off the list keep the banner filter).
         setHierarchy({ area: loc.area, route: loc.route, well: loc.well });
         rest.delete("well");
+      } else if (listedName(drillWell)) {
+        // A listed well with no area/route: Well only (Area and Route stay "All").
+        setHierarchy({ area: null, route: null, well: listedName(drillWell)! });
+        rest.delete("well");
       }
     }
     setSelectedId(null);
@@ -149,16 +154,14 @@ export function DynocardReview({
     setRange,
   ]);
 
-  // Explorer: only wells on the Area/Route list, so "All" means every listed well
-  // (plus a well a dashboard link asked for, even if it isn't on the list).
+  // Only the 115 listed wells (the server already returns just those), so "All" means every
+  // listed well (plus a well a dashboard link asked for).
   const cards = useMemo(
     () =>
-      hierarchyFilter
-        ? loaded.filter(
-            (c) => locateWell(c.node) || (drillWell && c.node === drillWell),
-          )
-        : loaded,
-    [loaded, hierarchyFilter, drillWell],
+      loaded.filter(
+        (c) => isListedWell(c.node) || (drillWell && c.node === drillWell),
+      ),
+    [loaded, drillWell],
   );
   // Well named in the banner: a link's well, or the well now chosen in the filters.
   const bannerWell =

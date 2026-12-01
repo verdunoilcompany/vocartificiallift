@@ -5,9 +5,13 @@ import { sqlDateTimeToText } from "@/lib/mssql";
 import type { CardRange } from "@/lib/dynocard/card-range";
 import type { PredictionCard } from "@/lib/dynocard/conditions";
 import { NO_PREDICTION } from "@/lib/dynocard/labels";
+import { isListedWell, listedName, WELL_LIST } from "@/lib/dynocard/well-list";
 import { LOAD_BINS, type DynoCard } from "@/types/dynocard";
 
-/** Dynocard predictions from MLDB.dyno.Prediction (one row per card; only ModelId 1 so far). */
+/**
+ * Dynocard predictions from MLDB.dyno.Prediction (one row per card; only ModelId 1 so far).
+ * Only the 115 wells on the dynocard well list (lib/dynocard/well-list.ts) are returned.
+ */
 
 const LOAD_COLS = Array.from({ length: LOAD_BINS }, (_, i) => `[L${i}]`).join(", ");
 
@@ -40,7 +44,7 @@ export async function getPredictionCards(
      ORDER BY CardCreatedDate DESC, PredictionId DESC`,
     { from: range.from, to: range.to, ...(well ? { well } : {}) },
   );
-  return rows.map((r) => ({
+  return rows.filter((r) => isListedWell(r.NodeID ?? "")).map((r) => ({
     id: `p${r.PredictionId}`,
     row: String(r.PredictionId),
     node: (r.NodeID ?? "").trim(),
@@ -63,7 +67,7 @@ export async function getPredictionLabels(
      ORDER BY CardCreatedDate DESC, PredictionId DESC`,
     { from: range.from, to: range.to },
   );
-  return rows.map((r) => ({
+  return rows.filter((r) => isListedWell(r.NodeID ?? "")).map((r) => ({
     node: (r.NodeID ?? "").trim(),
     date: sqlDateTimeToText(r.CardCreatedDate),
     label: r.PredictedLabel?.trim() || NO_PREDICTION,
@@ -77,7 +81,7 @@ export interface PredictionWell {
   lastCard: string | null;
 }
 
-/** Every well that has cards, A–Z. */
+/** Every listed well, A–Z (all 115, even one with no cards in MLDB yet: 0 cards). */
 export async function getPredictionWells(): Promise<PredictionWell[]> {
   const rows = await mldbQuery<{
     NodeID: string | null;
@@ -89,13 +93,20 @@ export async function getPredictionWells(): Promise<PredictionWell[]> {
      WHERE NodeID IS NOT NULL AND LTRIM(RTRIM(NodeID)) <> ''
      GROUP BY NodeID`,
   );
-  return rows
+  const found = rows
+    .filter((r) => isListedWell(r.NodeID ?? ""))
     .map((r) => ({
       well: (r.NodeID ?? "").trim(),
       cards: r.n,
       lastCard: sqlDateTimeToText(r.lastCard),
-    }))
-    .sort((a, b) =>
+    }));
+  const have = new Set(found.map((w) => listedName(w.well)));
+  const missing = WELL_LIST.filter((w) => !have.has(w)).map((well) => ({
+    well,
+    cards: 0,
+    lastCard: null,
+  }));
+  return [...found, ...missing].sort((a, b) =>
       a.well.localeCompare(b.well, undefined, { numeric: true }),
     );
 }
