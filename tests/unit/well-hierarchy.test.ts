@@ -11,9 +11,9 @@ import {
 import { isListedWell, listedName, WELL_LIST } from "@/lib/dynocard/well-list";
 
 describe("dynocard well list", () => {
-  it("has the 115 wells supplied by the business, no duplicates", () => {
-    expect(WELL_LIST).toHaveLength(115);
-    expect(new Set(WELL_LIST.map((w) => listedName(w))).size).toBe(115);
+  it("has the 116 wells supplied by the business, no duplicates", () => {
+    expect(WELL_LIST).toHaveLength(116);
+    expect(new Set(WELL_LIST.map((w) => listedName(w))).size).toBe(116);
   });
 
   it("matches NodeIDs loosely and leaves out unlisted wells", () => {
@@ -27,13 +27,14 @@ describe("dynocard well list", () => {
 
 describe("well hierarchy", () => {
   it("keeps only listed wells and offers the unplaced ones under All", () => {
-    expect(WELL_HIERARCHY).toHaveLength(113);
+    expect(WELL_HIERARCHY).toHaveLength(114);
     expect(UNPLACED_WELLS.sort()).toEqual(["Frio Tex 107H", "Krawetz A Unit A1H"]);
-    expect(wellsFor(null, null)).toHaveLength(115);
+    expect(wellsFor(null, null)).toHaveLength(116);
     expect(wellsFor("Eagle Ford", null)).not.toContain("Frio Tex 107H");
     expect(AREAS).toEqual(["Eagle Ford", "Verdun 1"]);
     expect(routesFor("Verdun 1")).toContain("Martin Ranch");
-    expect(routesFor("Verdun 1")).not.toContain("Miller/Kokel/Hornsby");
+    expect(routesFor("Verdun 1")).toContain("Miller/Kokel/Hornsby");
+    expect(wellsFor("Verdun 1", "Miller/Kokel/Hornsby")).toEqual(["Hornsby 11H"]);
     expect(wellsFor("Eagle Ford", "Route 2")).toEqual([
       "Cenizo 1H",
       "Cenizo 3H",
@@ -47,7 +48,7 @@ describe("well hierarchy", () => {
     expect(locateWell("siegele 105h")?.area).toBe("Verdun 1");
     expect(locateWell("MAK Martin SA 24H")?.route).toBe("Martin Ranch");
     expect(locateWell("Unknown 1H")).toBeUndefined();
-    expect(locateWell("Brown D 01H")).toBeUndefined(); // on the old list, not the 115
+    expect(locateWell("Brown D 01H")).toBeUndefined(); // on the old list, not the 116
   });
 
   it("filters by area, route and well", () => {

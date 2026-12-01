@@ -154,7 +154,7 @@ export function DynocardReview({
     setRange,
   ]);
 
-  // Only the 115 listed wells (the server already returns just those), so "All" means every
+  // Only the 116 listed wells (the server already returns just those), so "All" means every
   // listed well (plus a well a dashboard link asked for).
   const cards = useMemo(
     () =>

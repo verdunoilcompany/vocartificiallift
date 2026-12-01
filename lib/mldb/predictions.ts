@@ -10,7 +10,7 @@ import { LOAD_BINS, type DynoCard } from "@/types/dynocard";
 
 /**
  * Dynocard predictions from MLDB.dyno.Prediction (one row per card; only ModelId 1 so far).
- * Only the 115 wells on the dynocard well list (lib/dynocard/well-list.ts) are returned.
+ * Only the 116 wells on the dynocard well list (lib/dynocard/well-list.ts) are returned.
  */
 
 const LOAD_COLS = Array.from({ length: LOAD_BINS }, (_, i) => `[L${i}]`).join(", ");
@@ -81,7 +81,7 @@ export interface PredictionWell {
   lastCard: string | null;
 }
 
-/** Every listed well, A–Z (all 115, even one with no cards in MLDB yet: 0 cards). */
+/** Every listed well, A–Z (all 116, even one with no cards in MLDB yet: 0 cards). */
 export async function getPredictionWells(): Promise<PredictionWell[]> {
   const rows = await mldbQuery<{
     NodeID: string | null;

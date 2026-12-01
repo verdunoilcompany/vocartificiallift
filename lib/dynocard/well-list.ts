@@ -1,5 +1,5 @@
 /**
- * The wells the dynocard pages show: 115 wells supplied by the business (Dec 2026). The Dynocard
+ * The wells the dynocard pages show: 116 wells supplied by the business (Dec 2026; Hornsby 11H added later). The Dynocard
  * Classifier, Dynocard Explorer and the Daily Dashboard's condition tiles, per-well table and
  * Total Well Count only use cards from these wells (MLDB has other NodeIDs too). Names are kept
  * as given; matching against card NodeIDs is case-insensitive and ignores "#" and extra spaces.
@@ -30,6 +30,7 @@ export const WELL_LIST: readonly string[] = [
   "Frio Tex 107H",
   "Frio Tex 10H",
   "Frost Bank 20H",
+  "Hornsby 11H",
   "Krawetz A Unit A1H",
   "MAK Martin SA #24H",
   "MAK Martin SA #28H",
